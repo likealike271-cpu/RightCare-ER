@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RightCare ER — Right Hospital, Not Just Nearest</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(224, 231, 255, 0.85), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(252, 231, 243, 0.78), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(207, 250, 254, 0.7), transparent 45%),
+        #F8FAFC;
+      color: #1E293B;
+      background-attachment: fixed;
+    }
+    .dream-hero {
+      background: linear-gradient(135deg, rgba(255,255,255,0.88) 0%, rgba(238,242,255,0.82) 50%, rgba(252,231,243,0.75) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 50px -20px rgba(79, 70, 229, 0.16), 0 8px 20px -12px rgba(15, 23, 42, 0.06);
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, #6366F1, #EC4899);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px -4px rgba(99, 102, 241, 0.38);
+    }
+    .nav-btn-split.active {
+      background: linear-gradient(135deg, #0EA5E9, #6366F1);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px -4px rgba(14, 165, 233, 0.38);
+    }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+      70% { box-shadow: 0 0 0 16px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+    .sos-glow {
+      background: linear-gradient(135deg, #FB7185 0%, #E11D48 100%);
+      box-shadow: 0 14px 32px -8px rgba(225, 29, 72, 0.45);
+    }
+    .sos-glow:hover {
+      box-shadow: 0 18px 38px -8px rgba(225, 29, 72, 0.55);
+      transform: translateY(-1px);
+    }
+    .card-bold {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08);
+    }
+    .leaflet-container {
+      font-family: 'Inter', system-ui, sans-serif;
+      z-index: 1;
+    }
+    input[type="range"] {
+      accent-color: #6366F1;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .toast-enter {
+      animation: slideIn 0.25s ease-out;
+    }
+    @keyframes slideIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-weight: 600;
+      color: #fff;
+      border: 2.5px solid #fff;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.22);
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(99, 102, 241, 0.45);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION -->
+  <header class="bg-white/75 backdrop-blur-xl text-slate-800 sticky top-0 z-50 border-b border-indigo-100/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 text-left group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-rose-400 flex items-center justify-center shadow-md group-hover:scale-105 transition">
+          <i data-lucide="heart-pulse" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="font-bold text-lg leading-tight tracking-tight text-slate-900">RightCare <span class="text-rose-500 font-semibold">ER</span></div>
+          <div class="text-[11px] font-medium text-slate-500 tracking-wide">Right Hospital, Not Just Nearest</div>
+        </div>
+      </button>
+
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Main navigation">
+        <button type="button" data-view="home" class="nav-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-indigo-50 transition">Home</button>
+        <button type="button" data-view="simulator" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-indigo-50 transition">Simulator</button>
+        <button type="button" data-view="dispatcher" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-indigo-50 transition flex items-center gap-1.5">
+          <span>Dispatcher</span>
+          <span id="navAlertDot" class="hidden w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+        </button>
+        <button type="button" data-view="hospital" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-indigo-50 transition">Hospital ER</button>
+        <button type="button" data-view="impact" class="nav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-indigo-50 transition">Impact</button>
+        <button type="button" data-view="split" class="nav-btn-split px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-100 transition flex items-center gap-1.5">
+          <i data-lucide="columns-3" class="w-4 h-4"></i>
+          <span>Split Demo</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ACTIVE CRASH / SYNC STATUS RIBBON -->
+  <div id="syncRibbon" class="bg-amber-400 text-slate-900 text-xs font-bold py-1.5 px-4 text-center hidden">
+    <span id="syncRibbonText"></span>
+  </div>
+
+  <!-- COUNTDOWN MODAL (10s "I'm OK" Safety Net) -->
+  <div id="countdownModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center border-4 border-rose-600 shadow-2xl">
+      <div class="w-20 h-20 mx-auto rounded-full bg-rose-100 border-4 border-rose-600 flex items-center justify-center pulse-ring mb-4">
+        <span id="countdownNum" class="text-4xl font-semibold text-rose-600">10</span>
+      </div>
+      <div class="inline-block px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-semibold uppercase tracking-wider mb-2">Crash Impact Detected</div>
+      <h2 class="text-2xl font-semibold text-slate-900 mb-2">Are you okay?</h2>
+      <p class="text-sm text-slate-600 mb-6" id="countdownSummary">If you don't cancel in 10 seconds, an emergency alert with your location and estimated injury severity will be sent to the Dispatcher.</p>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button type="button" id="cancelCrashBtn" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-base shadow-lg transition">
+          I'm OK — Cancel
+        </button>
+        <button type="button" id="skipCountdownBtn" class="flex-1 py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-base shadow-lg transition">
+          Send Alert Now
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-4 font-semibold">Tip: "Send Alert Now" lets judges skip the wait during a 2-minute demo.</p>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== VIEW 1: HOME (CALM, DREAMY & 1-TAP SOS) ==================== -->
+    <section id="view-home" class="view-section space-y-6">
+      <div class="dream-hero rounded-3xl p-6 sm:p-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Left: Calm welcoming intro -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-indigo-100 text-indigo-700 text-xs font-medium shadow-sm">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-rose-400"></i>
+              Gentle, one-tap emergency care for everyone
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.15] text-slate-900">
+              Right hospital, <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500">not just nearest.</span>
+            </h1>
+            <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+              Tap SOS once and we handle the rest automatically — using your live location and saved profile to match an ambulance with a trauma-ready hospital that has open ICU beds, CT scan, and blood stock.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button type="button" data-goto="dispatcher" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm shadow-md transition flex items-center gap-2">
+                <i data-lucide="map" class="w-4 h-4"></i>
+                Explore Live Map
+              </button>
+              <button type="button" data-goto="split" class="px-5 py-3 rounded-2xl bg-white/85 hover:bg-white border border-slate-200 text-slate-700 font-medium text-sm shadow-sm transition flex items-center gap-2">
+                <i data-lucide="columns-3" class="w-4 h-4 text-indigo-500"></i>
+                Split Demo View
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Calm 1-Tap Instant SOS Card (Uses Default Info Automatically) -->
+          <div class="lg:col-span-5">
+            <div class="bg-white/85 backdrop-blur-md border border-white rounded-3xl p-6 shadow-xl text-center space-y-4">
+              <div class="text-xs font-medium uppercase tracking-wider text-slate-400">One-Tap Automatic SOS</div>
+
+              <button type="button" id="homeInstantSosBtn" class="sos-glow pulse-ring w-36 h-36 mx-auto rounded-full text-white flex flex-col items-center justify-center transition cursor-pointer" aria-label="Trigger automatic emergency SOS using default profile and live location">
+                <i data-lucide="phone-call" class="w-8 h-8 mb-1"></i>
+                <span class="text-2xl font-semibold tracking-wide">SOS</span>
+                <span class="text-[11px] font-medium opacity-90">Tap once</span>
+              </button>
+
+              <p class="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+                No forms or questions. Starts a calm 10-second cancel countdown using the defaults below.
+              </p>
+
+              <!-- Compact Auto-Ready Info Pills -->
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-left">
+                <div class="bg-indigo-50/70 rounded-xl p-2.5">
+                  <div class="text-[10px] font-medium text-indigo-500 uppercase">Profile</div>
+                  <div id="homeDefaultVehicle" class="text-xs font-semibold text-slate-800 capitalize mt-0.5">Bike</div>
+                </div>
+                <div class="bg-rose-50/70 rounded-xl p-2.5">
+                  <div class="text-[10px] font-medium text-rose-500 uppercase">Est. Speed</div>
+                  <div id="homeDefaultSpeed" class="text-xs font-semibold text-slate-800 mt-0.5">68 km/h</div>
+                </div>
+                <div class="bg-sky-50/80 rounded-xl p-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-medium text-sky-600 uppercase">GPS</span>
+                    <span id="homeGpsDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                  </div>
+                  <button type="button" id="changeLocBtn" class="text-[11px] font-semibold text-slate-800 hover:text-indigo-600 truncate w-full text-left mt-0.5 underline decoration-dotted">Auto</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                <span id="homeLocText" class="font-mono">13.0990, 80.2810</span>
+                <span id="homeGpsLabel">Demo fallback</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SOFT, READABLE STATS ROW -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card-bold p-5">
+          <div class="text-xs font-medium text-rose-500 mb-1">2024 Crash Severity</div>
+          <div class="text-3xl font-semibold text-slate-900">36.3 <span class="text-sm font-normal text-slate-500">deaths / 100</span></div>
+        </div>
+        <div class="card-bold p-5">
+          <div class="text-xs font-medium text-amber-600 mb-1">2005 Baseline</div>
+          <div class="text-3xl font-semibold text-slate-900">21.6 <span class="text-sm font-normal text-slate-500">deaths / 100</span></div>
+        </div>
+        <div class="card-bold p-5">
+          <div class="text-xs font-medium text-indigo-600 mb-1">Lethality Rise</div>
+          <div class="text-3xl font-semibold text-slate-900">+68.1% <span class="text-sm font-normal text-slate-500">since 2005</span></div>
+        </div>
+      </div>
+
+      <!-- ZERO-NETWORK LIVE GPS TRACKER & GATEWAY RELAY SIMULATOR (ACTIVE BY DEFAULT) -->
+      <div class="card-bold p-6 space-y-5 border border-indigo-100">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-medium mb-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Demo Simulator Active by Default
+            </div>
+            <h2 class="text-lg font-semibold text-slate-900">Live GPS Tracking & Zero-Network Gateway Relay</h2>
+            <p class="text-xs text-slate-500 mt-0.5">GPS satellites work with <strong>zero mobile network</strong>. Test how SOS packets survive dead zones and hop through a nearby gateway.</p>
+          </div>
+
+          <!-- Network Mode Toggle -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Network coverage mode">
+            <button type="button" data-net="offline" class="net-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500 text-white shadow-sm transition">Zero Network (Offline)</button>
+            <button type="button" data-net="sms" class="net-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition">Weak 2G / SMS</button>
+            <button type="button" data-net="online" class="net-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition">4G / Online</button>
+          </div>
+        </div>
+
+        <!-- Live Telemetry & Moving GPS Bar -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-sky-50/75 border border-sky-100 p-3.5">
+            <div class="text-[11px] font-medium text-sky-600 uppercase">Satellite GPS Lock</div>
+            <div id="liveTrackCoords" class="text-sm font-semibold text-slate-800 font-mono mt-0.5">13.0990, 80.2810</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">No internet needed</div>
+          </div>
+          <div class="rounded-2xl bg-indigo-50/75 border border-indigo-100 p-3.5">
+            <div class="text-[11px] font-medium text-indigo-600 uppercase">Live Speed & Heading</div>
+            <div id="liveTrackSpeed" class="text-sm font-semibold text-slate-800 mt-0.5">54 km/h • SE</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Demo vehicle moving</div>
+          </div>
+          <div class="rounded-2xl bg-amber-50/80 border border-amber-100 p-3.5">
+            <div class="text-[11px] font-medium text-amber-700 uppercase">Offline Packet Queue</div>
+            <div id="liveQueueCount" class="text-sm font-semibold text-slate-800 mt-0.5">0 queued</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Stored locally on phone</div>
+          </div>
+          <div class="rounded-2xl bg-emerald-50/75 border border-emerald-100 p-3.5">
+            <div class="text-[11px] font-medium text-emerald-700 uppercase">Gateway Delivery</div>
+            <div id="liveDeliveredCount" class="text-sm font-semibold text-slate-800 mt-0.5">0 delivered</div>
+            <div id="liveGatewayStatus" class="text-[11px] text-slate-500 mt-0.5">Waiting for relay hop</div>
+          </div>
+        </div>
+
+        <!-- ALWAYS-VISIBLE REAL STREET MAP -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-medium text-slate-700">
+              <strong class="font-semibold text-slate-900">Live Real Street Map:</strong> Watch the vehicle move, or click anywhere to move the pin.
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="homeRecenterBtn" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition flex items-center gap-1">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5 text-indigo-600"></i> Center
+              </button>
+              <button type="button" id="homeUseRealGpsBtn" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition flex items-center gap-1">
+                <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-600"></i> My GPS
+              </button>
+              <a id="openGoogleMapsLink" href="https://www.google.com/maps?q=13.0990,80.2810" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[11px] font-medium transition flex items-center gap-1">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open in Google Maps
+              </a>
+            </div>
+          </div>
+          <div id="homeLiveMap" class="w-full rounded-2xl border border-slate-200 overflow-hidden shadow-inner" style="height: 360px;"></div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600 px-1">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> You / Moving Vehicle</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Right Trauma Hospital (Ready)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span> Nearest Hospital (Full / Limited)</span>
+            <span class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-emerald-500 inline-block"></span> Recommended Route</span>
+          </div>
+        </div>
+
+        <!-- Visual 4-Hop Zero-Network Gateway Pipeline -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div id="hopPhone" class="rounded-2xl p-3 border border-indigo-200 bg-indigo-50/60 flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-semibold flex-shrink-0">1</span>
+            <div>
+              <div class="font-semibold text-slate-800">Phone GPS</div>
+              <div class="text-[11px] text-slate-500">Reads satellite fix</div>
+            </div>
+          </div>
+          <div id="hopQueue" class="rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center font-semibold flex-shrink-0">2</span>
+            <div>
+              <div class="font-semibold text-slate-800">Local Mesh Buffer</div>
+              <div class="text-[11px] text-slate-500">Saves if no signal</div>
+            </div>
+          </div>
+          <div id="hopGateway" class="rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-sky-500 text-white flex items-center justify-center font-semibold flex-shrink-0">3</span>
+            <div>
+              <div class="font-semibold text-slate-800">LoRa / Peer Gateway</div>
+              <div class="text-[11px] text-slate-500">Roadside / passing car</div>
+            </div>
+          </div>
+          <div id="hopServer" class="rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center font-semibold flex-shrink-0">4</span>
+            <div>
+              <div class="font-semibold text-slate-800">Dispatcher & ER</div>
+              <div class="text-[11px] text-slate-500">Receives GPS + SOS</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" id="toggleGpsTrackBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+            <span>Pause Live GPS</span>
+          </button>
+          <button type="button" id="sendOfflinePacketBtn" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-medium transition flex items-center gap-1.5">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            Send SOS Beacon Packet
+          </button>
+          <button type="button" id="flushGatewayBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+            Simulate Passing Gateway (Deliver Queue)
+          </button>
+        </div>
+
+        <div id="gatewayLogBox" class="rounded-2xl bg-slate-900/95 text-slate-100 p-3.5 font-mono text-[11px] space-y-1 max-h-36 overflow-y-auto">
+          <div class="text-emerald-400">[INIT] Live GPS demo simulator started (zero-network mode ready).</div>
+        </div>
+      </div>
+
+      <!-- SIMPLE ACCESSIBLE 3-STEP FLOW -->
+      <div class="card-bold p-6 sm:p-7">
+        <h2 class="text-lg font-semibold text-slate-900 mb-1">Designed to be effortless on your first visit</h2>
+        <p class="text-sm text-slate-500 mb-5">Every step happens cleanly in the background so you can focus on staying safe.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-2xl bg-rose-50/60 border border-rose-100 p-4">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="step-badge bg-rose-100 text-rose-700">1</span>
+              <h3 class="font-semibold text-slate-800 text-sm">Auto SOS & GPS</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">Uses your live GPS location and saved vehicle profile automatically — zero typing needed during an emergency.</p>
+          </div>
+          <div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-4">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="step-badge bg-indigo-100 text-indigo-700">2</span>
+              <h3 class="font-semibold text-slate-800 text-sm">Smart ER Matching</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">Compares the closest clinic against the right trauma-ready hospital so critical patients avoid slow transfers.</p>
+          </div>
+          <div class="rounded-2xl bg-emerald-50/60 border border-emerald-100 p-4">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="step-badge bg-emerald-100 text-emerald-700">3</span>
+              <h3 class="font-semibold text-slate-800 text-sm">Ready Before Arrival</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">The ER receives ETA, severity, and a live checklist before the ambulance reaches the gate.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPACT HOW REAL-TIME DETECTION WORKS -->
+      <div class="card-bold p-5 flex flex-wrap items-start justify-between gap-4">
+        <div class="max-w-3xl">
+          <div class="text-sm font-semibold text-slate-800 mb-1">How real-time detection works in practice</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            On a phone, crashes are confirmed using an <strong>accelerometer/gyroscope spike followed by stillness</strong> (filtering out potholes and drops), pre-impact speed from <strong>GPS Doppler</strong> in a rolling 10-second buffer, and vehicle type from your <strong>one-time profile</strong> plus motion/Bluetooth cues. This web demo keeps your live GPS pin locked automatically until you change it in the Simulator.
+          </p>
+        </div>
+        <button type="button" data-goto="simulator" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">Open Simulator</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CRASH SIMULATOR ==================== -->
+    <section id="view-simulator" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold uppercase tracking-wider mb-1">Step 1 of 3 • Victim Side</span>
+          <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900">Crash Simulator</h1>
+          <p class="text-sm text-slate-600">Pick a scenario, adjust speed & impact, click the map to place the crash, and test the alert.</p>
+        </div>
+        <button type="button" data-goto="dispatcher" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition flex items-center gap-1.5">
+          Go to Dispatcher <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Controls Panel -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="card-bold p-5 space-y-5">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">1. Who crashed?</label>
+              <div class="grid grid-cols-3 gap-2" id="scenarioBtns">
+                <button type="button" data-scenario="bike" class="scenario-btn p-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-900 font-semibold text-sm flex flex-col items-center gap-1 transition">
+                  <i data-lucide="bike" class="w-6 h-6"></i>
+                  Bike
+                </button>
+                <button type="button" data-scenario="car" class="scenario-btn p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-semibold text-sm flex flex-col items-center gap-1 hover:border-slate-400 transition">
+                  <i data-lucide="car" class="w-6 h-6"></i>
+                  Car
+                </button>
+                <button type="button" data-scenario="pedestrian" class="scenario-btn p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-semibold text-sm flex flex-col items-center gap-1 hover:border-slate-400 transition">
+                  <i data-lucide="person-standing" class="w-6 h-6"></i>
+                  Pedestrian
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="speedSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500">2. Vehicle Speed</label>
+                <span class="text-base font-semibold text-slate-900"><span id="speedValue">68</span> km/h</span>
+              </div>
+              <input id="speedSlider" type="range" min="10" max="140" value="68" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+              <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-1">
+                <span>10 (Slow)</span><span>60 (City)</span><span>140 (Highway)</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="impactSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500">3. Impact Force (G-Force)</label>
+                <span class="text-base font-semibold text-slate-900"><span id="impactValue">18</span> G</span>
+              </div>
+              <input id="impactSlider" type="range" min="2" max="35" value="18" class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer" />
+              <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-1">
+                <span>2G (Bump)</span><span>12G (Moderate)</span><span>35G (Severe)</span>
+              </div>
+            </div>
+
+            <!-- Live Explainable Preview -->
+            <div id="simPreviewBox" class="rounded-2xl p-4 border-2 border-rose-300 bg-rose-50">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Predicted Severity</span>
+                <span id="simSeverityBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-600 text-white">CRITICAL</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900" id="simBreakdownText">Bike (+30) + 68 km/h (+27) + 18G (+24) = Score 81/100</div>
+            </div>
+
+            <!-- Main Action Buttons -->
+            <div class="space-y-2.5 pt-1">
+              <button type="button" id="triggerCrashBtn" class="w-full py-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-base shadow-lg pulse-ring transition flex items-center justify-center gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                Trigger Crash (10s Countdown)
+              </button>
+              <button type="button" id="potholeTestBtn" class="w-full py-3 rounded-xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-amber-900 font-semibold text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                Test Pothole / False Alarm Filter
+              </button>
+            </div>
+
+            <!-- Optional Phone Sensor Toggle -->
+            <div class="pt-3 border-t-2 border-slate-100 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-slate-800">Phone Motion Sensor Mode</div>
+                <div class="text-[11px] text-slate-500" id="sensorStatusText">Optional — uses accelerometer on supported phones.</div>
+              </div>
+              <button type="button" id="toggleSensorBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">Enable</button>
+            </div>
+          </div>
+
+          <div id="falseAlarmResult" class="hidden card-bold p-4 border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-sm"></div>
+        </div>
+
+        <!-- Simulator Map Panel -->
+        <div class="lg:col-span-7 card-bold p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="font-semibold text-slate-900 text-base">Click Anywhere on the Map to Place Crash</h2>
+              <p class="text-xs text-slate-500">Default pin is near Royapuram so you can see Stanley (nearest, full) vs. Rajiv Gandhi (right, trauma-ready).</p>
+            </div>
+            <span id="crashCoordsBadge" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-mono font-bold">13.0990, 80.2810</span>
+          </div>
+          <div id="simMap" class="w-full rounded-xl border-2 border-slate-200 overflow-hidden" style="height: 410px;"></div>
+          <div class="flex flex-wrap gap-3 mt-3 text-xs font-bold text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Crash Location</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Trauma-Ready Hospital</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-400 inline-block"></span> Full / Limited Hospital</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: DISPATCHER DASHBOARD ==================== -->
+    <section id="view-dispatcher" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold uppercase tracking-wider mb-1">Step 2 of 3 • Core Engine</span>
+          <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900">Dispatcher Dashboard</h1>
+          <p class="text-sm text-slate-600">Live severity triage, ranked hospitals, and ambulance dispatch comparing <strong>Nearest vs. Right Hospital</strong>.</p>
+        </div>
+        <button type="button" data-goto="hospital" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition flex items-center gap-1.5">
+          Open Hospital ER Panel <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Active Alert Banner -->
+      <div id="activeAlertBanner" class="card-bold p-5 border-2 border-slate-300 bg-white"></div>
+
+      <!-- Nearest vs Right Hospital Headline Card -->
+      <div id="comparisonCard" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Map -->
+        <div class="lg:col-span-7 card-bold p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold text-slate-900">Live Route & Hospital Map</h2>
+            <span id="routeSourceBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Ready</span>
+          </div>
+          <div id="dispatchMap" class="w-full rounded-xl border-2 border-slate-200 overflow-hidden" style="height: 380px;"></div>
+          <!-- Dispatch Action Bar -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" id="dispatchBtn" class="flex-1 min-w-[200px] py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-5 h-5"></i>
+              Dispatch Best Ambulance & Pre-Alert ER
+            </button>
+            <div id="statusTrackerWrap" class="hidden flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Ranked Hospitals List -->
+        <div class="lg:col-span-5 card-bold p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold text-slate-900">Ranked Hospitals (Live)</h2>
+            <span class="text-[11px] font-bold text-slate-500">Auto-updates from ER Panel</span>
+          </div>
+          <div id="rankedHospitalsList" class="space-y-3 flex-1 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: HOSPITAL ER PANEL ==================== -->
+    <section id="view-hospital" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold uppercase tracking-wider mb-1">Step 3 of 3 • Trauma Readiness</span>
+          <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900">Hospital ER Panel</h1>
+          <p class="text-sm text-slate-600">Update ICU beds, blood stock, or CT status below — the Dispatcher ranking recalculates <strong>instantly</strong>.</p>
+        </div>
+        <button type="button" id="resetHospitalsBtn" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition">Reset Capacities</button>
+      </div>
+
+      <!-- Incoming Patient Pre-Alert -->
+      <div id="incomingPatientCard" class="card-bold p-6 border-l-8 border-l-emerald-600"></div>
+
+      <!-- Live Hospital Capacity Cards -->
+      <div>
+        <h2 class="text-lg font-semibold text-slate-900 mb-3">Hospital Live Capacity Controls (Simulated Data)</h2>
+        <div id="hospitalControlsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: IMPACT & ABOUT ==================== -->
+    <section id="view-impact" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-1 rounded-full bg-slate-200 text-slate-800 text-xs font-semibold uppercase tracking-wider mb-1">Evidence & Results</span>
+          <h1 class="text-2xl sm:text-3xl font-semibold text-slate-900">Impact & About</h1>
+          <p class="text-sm text-slate-600">Live metrics from your simulated demo runs, plus transparent limitations and roadmap for your pitch & README.</p>
+        </div>
+        <button type="button" id="exportCsvBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Export Test Log (CSV)
+        </button>
+      </div>
+
+      <!-- Live Impact KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="impactKpis"></div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card-bold p-5">
+          <h2 class="font-semibold text-slate-900 mb-1">Why This Matters: Crash Severity Trend</h2>
+          <p class="text-xs text-slate-500 mb-3">Deaths per 100 accidents (from hackathon problem statement)</p>
+          <div class="relative h-64">
+            <canvas id="severityChart"></canvas>
+          </div>
+        </div>
+        <div class="card-bold p-5">
+          <h2 class="font-semibold text-slate-900 mb-1">Estimated Time Saved vs. Wrong-Hospital Transfer</h2>
+          <p class="text-xs text-slate-500 mb-3">Modeled transfer time penalty avoided (~30 min secondary transfer for critical mismatch)</p>
+          <div class="relative h-64">
+            <canvas id="savingsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Run Log Table -->
+      <div class="card-bold p-5 overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-slate-900">Session Test-Run Log</h2>
+          <span class="text-xs font-bold text-slate-500" id="logCountLabel">0 events recorded</span>
+        </div>
+        <table class="w-full text-sm text-left border-collapse min-w-[600px]">
+          <thead>
+            <tr class="border-b-2 border-slate-200 text-xs font-semibold uppercase text-slate-500">
+              <th class="py-2 pr-3">Time</th>
+              <th class="py-2 pr-3">Event</th>
+              <th class="py-2 pr-3">Scenario</th>
+              <th class="py-2 pr-3">Severity</th>
+              <th class="py-2 pr-3">Routed To</th>
+              <th class="py-2">Est. Saved</th>
+            </tr>
+          </thead>
+          <tbody id="testLogBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <!-- Honest Sources, Limitations & Roadmap -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card-bold p-5 border-t-4 border-t-amber-500">
+          <h3 class="font-semibold text-slate-900 mb-2">Sources & Limitations (Honest Notes)</h3>
+          <ul class="text-sm text-slate-700 space-y-2 list-disc list-inside">
+            <li><strong>Problem Data:</strong> 36.3 deaths per 100 accidents (2024) vs. 21.6 (2005) from the official hackathon theme brief.</li>
+            <li><strong>Map Locations:</strong> Real Chennai hospital coordinates (RGGGH, Apollo Greams Rd, SRMC Porur, Govt. Stanley) on ArcGIS Street Map tiles.</li>
+            <li><strong>Simulated Data:</strong> ICU bed counts, blood stock, CT status, and secondary-transfer savings (~30 min modeled) are simulated for PoC testing.</li>
+            <li><strong>Known Failure Case:</strong> Public OSRM routing can rate-limit or fail offline — this app automatically falls back to road-factor distance ETAs.</li>
+          </ul>
+        </div>
+        <div class="card-bold p-5 border-t-4 border-t-blue-600">
+          <h3 class="font-semibold text-slate-900 mb-2">Production Roadmap & Team</h3>
+          <ul class="text-sm text-slate-700 space-y-2 list-disc list-inside">
+            <li><strong>Phase 1 (Current PoC):</strong> Zero-backend web app with BroadcastChannel live multi-tab sync and explainable rule-based triage.</li>
+            <li><strong>Phase 2 (Pilot):</strong> Replace BroadcastChannel with Firebase/Supabase realtime DB + SMS/2G fallback for rural highway dead zones.</li>
+            <li><strong>Phase 3 (Scale):</strong> Native Android background sensor service, ML crash classifier trained on real telemetry, and 108 ambulance API integration.</li>
+            <li><strong>Team:</strong> Add your team member names & roles here before submitting Card 02 README / Card 04 Pitch Deck.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: SPLIT-SCREEN DEMO MODE ==================== -->
+    <section id="view-split" class="view-section hidden space-y-4">
+      <div class="bg-blue-600 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="video" class="w-5 h-5"></i>
+          <div>
+            <div class="font-semibold text-sm sm:text-base">Split-Screen Demo Mode (Made for the 2-Minute Video!)</div>
+            <div class="text-xs text-blue-100">Trigger a crash on the left → watch ranking & dispatch in the middle → toggle ICU beds on the right to see live re-routing.</div>
+          </div>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold">LIVE SYNC ON</span>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <!-- Col 1: Mini Simulator -->
+        <div class="card-bold p-4 space-y-3 border-t-4 border-t-rose-600">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-slate-900">1. Victim Simulator</h2>
+            <span id="splitSimBadge" class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-semibold">CRITICAL</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-split-scenario="bike" class="split-scenario-btn py-2 rounded-lg border-2 border-rose-600 bg-rose-50 text-xs font-semibold">Bike</button>
+            <button type="button" data-split-scenario="car" class="split-scenario-btn py-2 rounded-lg border-2 border-slate-200 bg-white text-xs font-semibold">Car</button>
+            <button type="button" data-split-scenario="pedestrian" class="split-scenario-btn py-2 rounded-lg border-2 border-slate-200 bg-white text-xs font-semibold">Pedestrian</button>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1"><span>Speed</span><span id="splitSpeedVal">68 km/h</span></div>
+            <input id="splitSpeedSlider" type="range" min="10" max="140" value="68" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1"><span>Impact</span><span id="splitImpactVal">18 G</span></div>
+            <input id="splitImpactSlider" type="range" min="2" max="35" value="18" class="w-full" />
+          </div>
+          <button type="button" id="splitTriggerBtn" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow transition">
+            Trigger Crash Now
+          </button>
+          <button type="button" id="splitPotholeBtn" class="w-full py-2 rounded-xl bg-amber-100 border border-amber-400 text-amber-900 font-bold text-xs transition">
+            Test Pothole (False Alarm)
+          </button>
+          <div id="splitSimLog" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 border border-slate-200 font-medium"></div>
+        </div>
+
+        <!-- Col 2: Mini Dispatcher -->
+        <div class="card-bold p-4 space-y-3 border-t-4 border-t-blue-600">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-slate-900">2. Dispatcher Decision</h2>
+            <span id="splitDispatchStatus" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">Standby</span>
+          </div>
+          <div id="splitComparison" class="space-y-2 text-xs"></div>
+          <div id="splitRankedList" class="space-y-2"></div>
+          <button type="button" id="splitDispatchBtn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow transition">
+            Dispatch & Send Pre-Alert
+          </button>
+        </div>
+
+        <!-- Col 3: Mini Hospital ER -->
+        <div class="card-bold p-4 space-y-3 border-t-4 border-t-emerald-600">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-slate-900">3. Hospital ER Panel</h2>
+            <span class="text-[11px] font-bold text-emerald-700">Live Feeds Col 2</span>
+          </div>
+          <div id="splitIncomingAlert" class="rounded-xl p-3 bg-slate-50 border border-slate-200 text-xs"></div>
+          <div id="splitHospitalToggles" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white/60 backdrop-blur border-t border-slate-200/80 text-slate-500 text-xs py-4 px-4 text-center mt-8">
+    RightCare ER • Real Chennai map coordinates with simulated hospital & traffic data • Built for easy first-time access
+  </footer>
+
+<script>
+(function() {
+  // ---------------- GROUNDED DATA & INITIAL STATE ----------------
+  const INITIAL_HOSPITALS = [
+    {
+      id: 'stanley',
+      name: 'Govt. Stanley Medical College Hospital',
+      shortName: 'Govt. Stanley',
+      area: 'Royapuram',
+      lat: 13.1062,
+      lng: 80.2867,
+      traumaLevel: 2,
+      icuBeds: 0,
+      blood: 'Low',
+      team: 'Busy',
+      ct: 'Maintenance'
+    },
+    {
+      id: 'rgggh',
+      name: 'Rajiv Gandhi Govt. General Hospital',
+      shortName: 'Rajiv Gandhi GH',
+      area: 'Park Town',
+      lat: 13.0809,
+      lng: 80.2773,
+      traumaLevel: 1,
+      icuBeds: 6,
+      blood: 'Available',
+      team: 'Ready',
+      ct: 'Online'
+    },
+    {
+      id: 'apollo',
+      name: 'Apollo Hospitals, Greams Road',
+      shortName: 'Apollo Greams',
+      area: 'Thousand Lights',
+      lat: 13.0631,
+      lng: 80.2518,
+      traumaLevel: 1,
+      icuBeds: 4,
+      blood: 'Available',
+      team: 'Ready',
+      ct: 'Online'
+    },
+    {
+      id: 'srmc',
+      name: 'Sri Ramachandra Medical Centre',
+      shortName: 'SRMC Porur',
+      area: 'Porur',
+      lat: 13.0378,
+      lng: 80.1446,
+      traumaLevel: 1,
+      icuBeds: 8,
+      blood: 'Available',
+      team: 'Ready',
+      ct: 'Online'
+    }
+  ];
+
+  const AMBULANCES = [
+    { id: 'AMB-108A', name: '108 Unit A (George Town)', lat: 13.0915, lng: 80.2855 },
+    { id: 'AMB-108B', name: '108 Unit B (Egmore)', lat: 13.0732, lng: 80.2609 },
+    { id: 'AMB-108C', name: '108 Unit C (Vadapalani)', lat: 13.0500, lng: 80.2121 }
+  ];
+
+  const DEFAULT_CRASH = { lat: 13.0990, lng: 80.2810 };
+  const STORAGE_KEY = 'rightcare_er_state_v1';
+  const CHECKLIST_ITEMS = [
+    { id: 'ct', label: 'CT Scanner Bay Cleared' },
+    { id: 'blood', label: 'O-Negative Blood Pulled' },
+    { id: 'surgeon', label: 'Trauma Surgeon Paged' },
+    { id: 'bay', label: 'Resuscitation Bay Ready' }
+  ];
+
+  const defaultState = () => ({
+    view: 'home',
+    scenario: 'bike',
+    speed: 68,
+    impact: 18,
+    crashLat: DEFAULT_CRASH.lat,
+    crashLng: DEFAULT_CRASH.lng,
+    hospitals: JSON.parse(JSON.stringify(INITIAL_HOSPITALS)),
+    activeAlert: null,
+    dispatchStatus: null, // null | 'Dispatched' | 'En Route' | 'Picked Up' | 'Handed Over'
+    dispatchedHospitalId: null,
+    dispatchedAmbulanceId: null,
+    checklist: { ct: false, blood: false, surgeon: false, bay: false },
+    falseAlarmsFiltered: 0,
+    testLog: []
+  });
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      return { ...defaultState(), ...parsed, view: 'home' };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  let channel = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel('rightcare_sync_v1');
+      channel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'STATE_SYNC') {
+          const currentView = state.view;
+          state = { ...ev.data.payload, view: currentView };
+          renderAll();
+          showRibbon('Synced live update from another tab!');
+        }
+      };
+    }
+  } catch (e) {}
+
+  function saveAndSync() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+    try {
+      if (channel) channel.postMessage({ type: 'STATE_SYNC', payload: state });
+    } catch (e) {}
+  }
+
+  // ---------------- HELPERS ----------------
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function estRoadEtaMin(lat1, lng1, lat2, lng2, speedKmh = 32) {
+    const roadKm = haversineKm(lat1, lng1, lat2, lng2) * 1.32; // urban road factor
+    return { roadKm: Number(roadKm.toFixed(1)), etaMin: Math.max(2, Math.round((roadKm / speedKmh) * 60)) };
+  }
+
+  function computeSeverity(scenario, speed, impact) {
+    const baseMap = { bike: 30, pedestrian: 35, car: 18 };
+    const base = baseMap[scenario] || 20;
+    const speedPts = Math.min(35, Math.round((speed / 120) * 35));
+    const impactPts = Math.min(35, Math.round((impact / 30) * 35));
+    const score = Math.min(100, base + speedPts + impactPts);
+    let level = 'LOW';
+    if (score >= 70) level = 'CRITICAL';
+    else if (score >= 45) level = 'MEDIUM';
+    const label = scenario === 'bike' ? 'Bike' : scenario === 'car' ? 'Car' : 'Pedestrian';
+    const injuryNote = level === 'CRITICAL'
+      ? (scenario === 'pedestrian' ? 'Suspected severe head/polytrauma; immediate airway & CT needed.' : scenario === 'bike' ? 'High risk head/chest trauma; neuro & blood standby advised.' : 'High-energy cabin impact; possible internal bleeding.')
+      : level === 'MEDIUM'
+      ? 'Moderate extremity/concussion risk; ER imaging recommended.'
+      : 'Minor impact; routine observation and soft-tissue check.';
+    return {
+      score,
+      level,
+      breakdown: `${label} (+${base}) + ${speed} km/h (+${speedPts}) + ${impact}G (+${impactPts}) = ${score}/100`,
+      injuryNote
+    };
+  }
+
+  function rankHospitals(crashLat, crashLng, severityLevel) {
+    return state.hospitals.map((h) => {
+      const { roadKm, etaMin } = estRoadEtaMin(crashLat, crashLng, h.lat, h.lng);
+      let readyScore = 100 - etaMin * 2.2;
+      const isTraumaReady = h.traumaLevel === 1 && h.icuBeds > 0 && h.team === 'Ready' && h.ct === 'Online';
+
+      if (h.traumaLevel === 1) readyScore += 28;
+      else readyScore -= (severityLevel === 'CRITICAL' ? 22 : 5);
+
+      if (h.icuBeds > 0) readyScore += Math.min(18, h.icuBeds * 2.5);
+      else readyScore -= (severityLevel === 'CRITICAL' ? 45 : 15);
+
+      if (h.blood === 'Available') readyScore += 10;
+      else if (h.blood === 'Low') readyScore -= 6;
+      else readyScore -= 20;
+
+      if (h.team === 'Ready') readyScore += 14;
+      else readyScore -= (severityLevel === 'CRITICAL' ? 25 : 8);
+
+      if (h.ct === 'Online') readyScore += 12;
+      else readyScore -= (severityLevel === 'CRITICAL' ? 28 : 8);
+
+      const reasons = [];
+      if (h.traumaLevel === 1) reasons.push('L1 Trauma');
+      if (h.icuBeds > 0) reasons.push(`${h.icuBeds} ICU`);
+      else reasons.push('0 ICU');
+      if (h.ct !== 'Online') reasons.push('No CT');
+      if (h.team !== 'Ready') reasons.push('Team Busy');
+      if (h.blood !== 'Available') reasons.push(`Blood: ${h.blood}`);
+
+      return {
+        ...h,
+        roadKm,
+        etaMin,
+        readyScore: Math.round(readyScore),
+        isTraumaReady,
+        reasons
+      };
+    }).sort((a, b) => b.readyScore - a.readyScore);
+  }
+
+  function findNearestAmbulance(lat, lng) {
+    return AMBULANCES.map((a) => ({
+      ...a,
+      ...estRoadEtaMin(a.lat, a.lng, lat, lng, 38)
+    })).sort((a, b) => a.etaMin - b.etaMin)[0];
+  }
+
+  function severityClasses(level) {
+    if (level === 'CRITICAL') return { bg: 'bg-rose-600', soft: 'bg-rose-50', border: 'border-rose-400', text: 'text-rose-700' };
+    if (level === 'MEDIUM') return { bg: 'bg-amber-500', soft: 'bg-amber-50', border: 'border-amber-400', text: 'text-amber-700' };
+    return { bg: 'bg-emerald-600', soft: 'bg-emerald-50', border: 'border-emerald-400', text: 'text-emerald-700' };
+  }
+
+  function showToast(title, msg, tone = 'blue') {
+    const colors = {
+      rose: 'bg-rose-600 border-rose-800 text-white',
+      emerald: 'bg-emerald-600 border-emerald-800 text-white',
+      amber: 'bg-amber-500 border-amber-700 text-slate-950',
+      blue: 'bg-blue-600 border-blue-800 text-white'
+    };
+    const el = document.createElement('div');
+    el.className = `toast-enter pointer-events-auto rounded-2xl border-2 px-4 py-3 shadow-xl ${colors[tone] || colors.blue}`;
+    el.innerHTML = `<div class="font-semibold text-sm">${title}</div><div class="text-xs opacity-95 mt-0.5">${msg}</div>`;
+    document.getElementById('toastContainer').appendChild(el);
+    setTimeout(() => { el.remove(); }, 3800);
+  }
+
+  let ribbonTimer = null;
+  function showRibbon(text) {
+    const r = document.getElementById('syncRibbon');
+    document.getElementById('syncRibbonText').textContent = text;
+    r.classList.remove('hidden');
+    clearTimeout(ribbonTimer);
+    ribbonTimer = setTimeout(() => r.classList.add('hidden'), 3000);
+  }
+
+  function refreshIcons() {
+    try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+  }
+
+  // ---------------- NAVIGATION ----------------
+  function switchView(viewName) {
+    state.view = viewName;
+    document.querySelectorAll('.view-section').forEach((s) => s.classList.add('hidden'));
+    const target = document.getElementById(`view-${viewName}`);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-btn, .nav-btn-split').forEach((b) => b.classList.remove('active'));
+    const btn = document.querySelector(`[data-view="${viewName}"]`);
+    if (btn) btn.classList.add('active');
+
+    renderAll();
+
+    // Fix Leaflet tile sizing after showing hidden containers
+    setTimeout(() => {
+      if (viewName === 'home' && homeMap) { homeMap.invalidateSize(); updateHomeMap(); }
+      if (viewName === 'simulator' && simMap) { simMap.invalidateSize(); updateSimMapMarkers(); simMap.setView([state.crashLat, state.crashLng], 12); }
+      if (viewName === 'dispatcher' && dispatchMap) { dispatchMap.invalidateSize(); updateDispatchMap(); dispatchMap.setView([state.crashLat, state.crashLng], 12); }
+      if (viewName === 'impact') renderCharts();
+    }, 120);
+  }
+
+  // ---------------- LEAFLET MAPS ----------------
+  const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+  const TILE_ATTR = 'Tiles &copy; Esri';
+  let simMap = null, simCrashMarker = null, simHospMarkers = [];
+  let dispatchMap = null, dispatchLayerGroup = null, routeLineRight = null, routeLineNearest = null;
+  let lastRouteKey = '';
+
+  let homeMap = null, homeVehicleMarker = null, homeTrailLine = null, homeRouteLine = null, homeHospLayer = null;
+  let homeTrailCoords = [[13.0990, 80.2810]];
+
+  function initHomeMap() {
+    if (typeof L === 'undefined') return;
+    const el = document.getElementById('homeLiveMap');
+    if (!el || homeMap) return;
+    homeMap = L.map(el, { zoomControl: true }).setView([state.crashLat, state.crashLng], 13);
+    L.tileLayer(TILE_URL, {
+      attribution: TILE_ATTR,
+      maxZoom: 18,
+      crossOrigin: true
+    }).addTo(homeMap);
+    homeHospLayer = L.layerGroup().addTo(homeMap);
+    homeTrailLine = L.polyline(homeTrailCoords, { color: '#6366F1', weight: 4, opacity: 0.7 }).addTo(homeMap);
+    homeRouteLine = L.polyline([], { color: '#059669', weight: 4, dashArray: '8 6', opacity: 0.9 }).addTo(homeMap);
+
+    homeMap.on('click', (e) => {
+      locationOverridden = true;
+      gpsSim.running = false;
+      state.crashLat = Number(e.latlng.lat.toFixed(4));
+      state.crashLng = Number(e.latlng.lng.toFixed(4));
+      homeTrailCoords = [[state.crashLat, state.crashLng]];
+      const tBtn = document.getElementById('toggleGpsTrackBtn');
+      if (tBtn) tBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Resume Live GPS</span>';
+      appendGatewayLog(`Pin moved manually to ${state.crashLat.toFixed(4)}, ${state.crashLng.toFixed(4)}.`, 'text-sky-300');
+      saveAndSync();
+      renderAll();
+      updateHomeMap();
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => { if (homeMap) homeMap.invalidateSize(); }).observe(el);
+    }
+    setTimeout(() => { if (homeMap) homeMap.invalidateSize(); }, 200);
+    setTimeout(() => { if (homeMap) homeMap.invalidateSize(); }, 700);
+  }
+
+  function updateHomeMap() {
+    if (!homeMap || typeof L === 'undefined') return;
+    const lat = state.crashLat;
+    const lng = state.crashLng;
+
+    // Update Open in Google Maps link
+    const gmLink = document.getElementById('openGoogleMapsLink');
+    if (gmLink) gmLink.href = `https://www.google.com/maps?q=${lat.toFixed(5)},${lng.toFixed(5)}`;
+
+    // Vehicle marker
+    if (homeVehicleMarker) homeMap.removeLayer(homeVehicleMarker);
+    homeVehicleMarker = L.marker([lat, lng], {
+      icon: makeIcon('YOU', '#E11D48', 36)
+    }).addTo(homeMap).bindPopup(`<strong>Your Live Location</strong><br/>${lat.toFixed(4)}, ${lng.toFixed(4)}<br/>Speed: ${state.speed} km/h`);
+
+    // Breadcrumb trail
+    const last = homeTrailCoords[homeTrailCoords.length - 1];
+    if (!last || Math.abs(last[0] - lat) > 0.0001 || Math.abs(last[1] - lng) > 0.0001) {
+      homeTrailCoords.push([lat, lng]);
+      if (homeTrailCoords.length > 20) homeTrailCoords.shift();
+    }
+    homeTrailLine.setLatLngs(homeTrailCoords);
+
+    // Ranked hospitals & route line
+    homeHospLayer.clearLayers();
+    const ranked = rankHospitals(lat, lng, 'CRITICAL');
+    const best = ranked[0];
+    ranked.forEach((h, idx) => {
+      const ready = h.isTraumaReady;
+      L.marker([h.lat, h.lng], {
+        icon: makeIcon(idx === 0 ? '★' : 'H', ready ? '#059669' : '#64748B', idx === 0 ? 32 : 26)
+      }).addTo(homeHospLayer).bindPopup(`<strong>${h.shortName}</strong><br/>${ready ? 'Trauma Ready' : 'Full / Limited'} • ICU: ${h.icuBeds} • ETA: ${h.etaMin} min`);
+    });
+    if (best) homeRouteLine.setLatLngs([[lat, lng], [best.lat, best.lng]]);
+  }
+
+  function initMaps() {
+    if (typeof L === 'undefined') return;
+    const simEl = document.getElementById('simMap');
+    if (simEl && !simMap) {
+      simMap = L.map(simEl).setView([state.crashLat, state.crashLng], 12);
+      L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 18 }).addTo(simMap);
+      simMap.on('click', (e) => {
+        locationOverridden = true;
+        state.crashLat = Number(e.latlng.lat.toFixed(4));
+        state.crashLng = Number(e.latlng.lng.toFixed(4));
+        if (state.activeAlert) {
+          state.activeAlert.lat = state.crashLat;
+          state.activeAlert.lng = state.crashLng;
+        }
+        saveAndSync();
+        renderAll();
+      });
+    }
+    const dispEl = document.getElementById('dispatchMap');
+    if (dispEl && !dispatchMap) {
+      dispatchMap = L.map(dispEl).setView([state.crashLat, state.crashLng], 12);
+      L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 18 }).addTo(dispatchMap);
+      dispatchLayerGroup = L.layerGroup().addTo(dispatchMap);
+    }
+  }
+
+  function makeIcon(label, bg, size = 30) {
+    return L.divIcon({
+      className: '',
+      html: `<div class="custom-marker" style="width:${size}px;height:${size}px;background:${bg};font-size:${size > 30 ? 12 : 11}px;">${label}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2]
+    });
+  }
+
+  function updateSimMapMarkers() {
+    if (!simMap) return;
+    if (simCrashMarker) simMap.removeLayer(simCrashMarker);
+    simHospMarkers.forEach((m) => simMap.removeLayer(m));
+    simHospMarkers = [];
+
+    simCrashMarker = L.marker([state.crashLat, state.crashLng], {
+      icon: makeIcon('!', '#E11D48', 32)
+    }).addTo(simMap).bindPopup('<strong>Crash Location</strong><br/>Click map to move');
+
+    state.hospitals.forEach((h) => {
+      const ready = h.traumaLevel === 1 && h.icuBeds > 0 && h.team === 'Ready' && h.ct === 'Online';
+      const m = L.marker([h.lat, h.lng], {
+        icon: makeIcon('H', ready ? '#059669' : '#64748B', 26)
+      }).addTo(simMap).bindPopup(`<strong>${h.shortName}</strong><br/>ICU: ${h.icuBeds} • CT: ${h.ct}`);
+      simHospMarkers.push(m);
+    });
+  }
+
+  async function drawRoute(lat1, lng1, lat2, lng2, rankedBest, nearest) {
+    if (!dispatchMap || !dispatchLayerGroup) return;
+    const key = `${lat1},${lng1}->${rankedBest.id}|${nearest.id}`;
+    if (key === lastRouteKey && routeLineRight) return;
+    lastRouteKey = key;
+
+    const badge = document.getElementById('routeSourceBadge');
+    if (routeLineRight) dispatchLayerGroup.removeLayer(routeLineRight);
+    if (routeLineNearest) dispatchLayerGroup.removeLayer(routeLineNearest);
+
+    // Draw dashed comparison line to nearest if different
+    if (nearest.id !== rankedBest.id) {
+      routeLineNearest = L.polyline([[lat1, lng1], [nearest.lat, nearest.lng]], {
+        color: '#64748B', weight: 3, dashArray: '8 8', opacity: 0.75
+      }).addTo(dispatchLayerGroup);
+    }
+
+    // Try OSRM public HTTPS API with fast fallback
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=full&geometries=geojson`;
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3200);
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error('OSRM status ' + res.status);
+      const data = await res.json();
+      const coords = data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      routeLineRight = L.polyline(coords, { color: '#059669', weight: 5, opacity: 0.92 }).addTo(dispatchLayerGroup);
+      if (badge) {
+        badge.textContent = 'Live OSRM Road Route';
+        badge.className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold';
+      }
+    } catch (e) {
+      routeLineRight = L.polyline([[lat1, lng1], [lat2, lng2]], { color: '#059669', weight: 5, dashArray: '10 6', opacity: 0.92 }).addTo(dispatchLayerGroup);
+      if (badge) {
+        badge.textContent = 'Offline Road-Factor ETA Fallback';
+        badge.className = 'px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold';
+      }
+    }
+  }
+
+  function updateDispatchMap() {
+    if (!dispatchMap || !dispatchLayerGroup) return;
+    dispatchLayerGroup.clearLayers();
+    lastRouteKey = '';
+
+    const cLat = state.activeAlert ? state.activeAlert.lat : state.crashLat;
+    const cLng = state.activeAlert ? state.activeAlert.lng : state.crashLng;
+    const sev = state.activeAlert ? state.activeAlert.severity : computeSeverity(state.scenario, state.speed, state.impact).level;
+    const ranked = rankHospitals(cLat, cLng, sev);
+    const best = ranked[0];
+    const nearest = [...ranked].sort((a, b) => a.etaMin - b.etaMin)[0];
+    const amb = findNearestAmbulance(cLat, cLng);
+
+    L.marker([cLat, cLng], { icon: makeIcon('!', '#E11D48', 34) })
+      .addTo(dispatchLayerGroup).bindPopup(`<strong>Crash Site</strong><br/>Severity: ${sev}`);
+
+    L.marker([amb.lat, amb.lng], { icon: makeIcon('A', '#2563EB', 28) })
+      .addTo(dispatchLayerGroup).bindPopup(`<strong>${amb.name}</strong><br/>ETA to crash: ${amb.etaMin} min`);
+
+    ranked.forEach((h, idx) => {
+      const color = idx === 0 ? '#059669' : (h.isTraumaReady ? '#0EA5E9' : '#64748B');
+      L.marker([h.lat, h.lng], { icon: makeIcon(idx === 0 ? '★' : String(idx + 1), color, idx === 0 ? 32 : 26) })
+        .addTo(dispatchLayerGroup)
+        .bindPopup(`<strong>#${idx + 1} ${h.shortName}</strong><br/>ETA: ${h.etaMin} min • Score: ${h.readyScore}<br/>${h.reasons.join(' • ')}`);
+    });
+
+    drawRoute(cLat, cLng, best.lat, best.lng, best, nearest);
+  }
+
+  // ---------------- COUNTDOWN & CRASH TRIGGER ----------------
+  let countdownInterval = null;
+  let countdownSeconds = 10;
+
+  function openCountdownModal() {
+    const sev = computeSeverity(state.scenario, state.speed, state.impact);
+    countdownSeconds = 10;
+    document.getElementById('countdownNum').textContent = countdownSeconds;
+    document.getElementById('countdownSummary').textContent =
+      `${sev.level} risk detected (${sev.breakdown}). Alert fires automatically unless canceled.`;
+    const modal = document.getElementById('countdownModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    clearInterval(countdownInterval);
+    countdownInterval = setInterval(() => {
+      countdownSeconds -= 1;
+      document.getElementById('countdownNum').textContent = Math.max(0, countdownSeconds);
+      if (countdownSeconds <= 0) {
+        clearInterval(countdownInterval);
+        fireCrashAlert(true);
+      }
+    }, 1000);
+  }
+
+  function closeCountdownModal() {
+    clearInterval(countdownInterval);
+    const modal = document.getElementById('countdownModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  function fireCrashAlert(jumpToDispatcher = false) {
+    closeCountdownModal();
+    const sev = computeSeverity(state.scenario, state.speed, state.impact);
+    const now = new Date();
+    state.activeAlert = {
+      id: 'CR-' + String(now.getTime()).slice(-4),
+      time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      scenario: state.scenario,
+      speed: state.speed,
+      impact: state.impact,
+      lat: state.crashLat,
+      lng: state.crashLng,
+      severity: sev.level,
+      score: sev.score,
+      breakdown: sev.breakdown,
+      injuryNote: sev.injuryNote
+    };
+    state.dispatchStatus = null;
+    state.dispatchedHospitalId = null;
+    state.dispatchedAmbulanceId = null;
+    state.checklist = { ct: false, blood: false, surgeon: false, bay: false };
+
+    const ranked = rankHospitals(state.crashLat, state.crashLng, sev.level);
+    const best = ranked[0];
+    const nearest = [...ranked].sort((a, b) => a.etaMin - b.etaMin)[0];
+    const avoidedTransfer = sev.level === 'CRITICAL' && nearest.id !== best.id && !nearest.isTraumaReady;
+    state.testLog.unshift({
+      time: state.activeAlert.time,
+      event: 'Crash Alert Fired',
+      scenario: state.scenario.toUpperCase(),
+      severity: sev.level,
+      routedTo: best.shortName,
+      savedMin: avoidedTransfer ? Math.max(15, 30 - (best.etaMin - nearest.etaMin)) : 0,
+      avoidedTransfer
+    });
+
+    saveAndSync();
+    showToast('Emergency Alert Fired!', `${sev.level} ${state.scenario} crash sent to Dispatcher.`, 'rose');
+    if (jumpToDispatcher) switchView('dispatcher');
+    else renderAll();
+  }
+
+  function triggerFalseAlarmTest() {
+    state.falseAlarmsFiltered += 1;
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    state.testLog.unshift({
+      time,
+      event: 'Pothole Filtered',
+      scenario: state.scenario.toUpperCase(),
+      severity: 'REJECTED',
+      routedTo: 'No Dispatch',
+      savedMin: 0,
+      avoidedTransfer: false
+    });
+    saveAndSync();
+    const msg = 'Dual-sensor check rejected a sudden 9G vertical spike because speed stayed constant (no deceleration stop). Zero false dispatch sent.';
+    const box = document.getElementById('falseAlarmResult');
+    box.innerHTML = `<div class="font-semibold text-emerald-900 mb-1">False Alarm Safely Rejected!</div><div>${msg}</div>`;
+    box.classList.remove('hidden');
+    const splitLog = document.getElementById('splitSimLog');
+    if (splitLog) splitLog.textContent = '✓ Pothole spike rejected (speed stayed steady).';
+    showToast('False Alarm Blocked', 'Pothole / phone drop filtered out.', 'emerald');
+    renderImpact();
+  }
+
+  function dispatchBestAmbulance() {
+    if (!state.activeAlert) {
+      fireCrashAlert(false);
+    }
+    const ranked = rankHospitals(state.activeAlert.lat, state.activeAlert.lng, state.activeAlert.severity);
+    const best = ranked[0];
+    const amb = findNearestAmbulance(state.activeAlert.lat, state.activeAlert.lng);
+    state.dispatchStatus = 'Dispatched';
+    state.dispatchedHospitalId = best.id;
+    state.dispatchedAmbulanceId = amb.id;
+
+    // Update latest crash log entry to reflect actual dispatched hospital
+    if (state.testLog.length > 0 && state.testLog[0].event === 'Crash Alert Fired') {
+      state.testLog[0].event = 'Dispatched';
+      state.testLog[0].routedTo = best.shortName;
+    }
+
+    saveAndSync();
+    renderAll();
+    showToast('Ambulance Dispatched!', `${amb.id} routed to ${best.shortName}. ER pre-alert sent!`, 'emerald');
+  }
+
+  // ---------------- RENDER FUNCTIONS ----------------
+  function renderSimulator() {
+    document.getElementById('speedValue').textContent = state.speed;
+    document.getElementById('impactValue').textContent = state.impact;
+    document.getElementById('speedSlider').value = state.speed;
+    document.getElementById('impactSlider').value = state.impact;
+    document.getElementById('crashCoordsBadge').textContent = `${state.crashLat.toFixed(4)}, ${state.crashLng.toFixed(4)}`;
+
+    document.querySelectorAll('.scenario-btn').forEach((b) => {
+      const active = b.dataset.scenario === state.scenario;
+      b.className = `scenario-btn p-3 rounded-xl border-2 font-semibold text-sm flex flex-col items-center gap-1 transition ${
+        active ? 'border-rose-600 bg-rose-50 text-rose-900' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+      }`;
+    });
+
+    const sev = computeSeverity(state.scenario, state.speed, state.impact);
+    const c = severityClasses(sev.level);
+    document.getElementById('simPreviewBox').className = `rounded-2xl p-4 border-2 ${c.border} ${c.soft}`;
+    document.getElementById('simSeverityBadge').className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${c.bg} text-white`;
+    document.getElementById('simSeverityBadge').textContent = sev.level;
+    document.getElementById('simBreakdownText').textContent = sev.breakdown;
+
+    updateSimMapMarkers();
+  }
+
+  function renderDispatcher() {
+    const dot = document.getElementById('navAlertDot');
+    if (state.activeAlert) dot.classList.remove('hidden');
+    else dot.classList.add('hidden');
+
+    const cLat = state.activeAlert ? state.activeAlert.lat : state.crashLat;
+    const cLng = state.activeAlert ? state.activeAlert.lng : state.crashLng;
+    const sevObj = state.activeAlert || computeSeverity(state.scenario, state.speed, state.impact);
+    const sevLevel = state.activeAlert ? state.activeAlert.severity : sevObj.level;
+    const sc = severityClasses(sevLevel);
+
+    // Alert Banner
+    const banner = document.getElementById('activeAlertBanner');
+    if (state.activeAlert) {
+      banner.className = `card-bold p-5 border-4 ${sc.border} ${sc.soft}`;
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${sc.bg} text-white">${sevLevel} • ${state.activeAlert.score}/100</span>
+              <span class="text-xs font-semibold text-slate-600 uppercase">Alert ${state.activeAlert.id} • ${state.activeAlert.time}</span>
+            </div>
+            <div class="text-lg font-semibold text-slate-900 capitalize">${state.activeAlert.scenario} Crash • ${state.activeAlert.lat.toFixed(4)}, ${state.activeAlert.lng.toFixed(4)}</div>
+            <div class="text-xs font-semibold text-slate-700"><strong>Why ${sevLevel}?</strong> ${state.activeAlert.breakdown} — ${state.activeAlert.injuryNote}</div>
+          </div>
+          ${state.dispatchStatus ? `<span class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-sm">Status: ${state.dispatchStatus}</span>` : `<span class="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-semibold text-xs animate-pulse">Awaiting Dispatch</span>`}
+        </div>
+      `;
+    } else {
+      banner.className = 'card-bold p-5 border-2 border-slate-200 bg-white';
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold uppercase text-slate-500">Preview Mode (No Alert Fired Yet)</div>
+            <div class="text-base font-semibold text-slate-900">Showing live hospital ranking for your current simulator pin (${cLat.toFixed(4)}, ${cLng.toFixed(4)}).</div>
+          </div>
+          <button type="button" id="quickFireBannerBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition">Trigger Alert Now</button>
+        </div>
+      `;
+      const qb = document.getElementById('quickFireBannerBtn');
+      if (qb) qb.addEventListener('click', () => fireCrashAlert(false));
+    }
+
+    // Nearest vs Right Hospital Comparison
+    const ranked = rankHospitals(cLat, cLng, sevLevel);
+    const best = ranked[0];
+    const nearest = [...ranked].sort((a, b) => a.etaMin - b.etaMin)[0];
+    const isSame = best.id === nearest.id;
+    const extraMin = Math.max(0, best.etaMin - nearest.etaMin);
+    const savedMin = Math.max(15, 30 - extraMin);
+
+    document.getElementById('comparisonCard').innerHTML = `
+      <div class="card-bold p-5 border-2 ${!isSame && !nearest.isTraumaReady ? 'border-rose-300 bg-rose-50/70' : 'border-slate-200 bg-white'}">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nearest Hospital (Distance Only)</div>
+        <div class="text-lg font-semibold text-slate-900">${nearest.shortName}</div>
+        <div class="text-sm font-bold text-slate-700 mt-1">ETA: ${nearest.etaMin} min (${nearest.roadKm} km)</div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          ${nearest.reasons.map((r) => `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${r.includes('0 ICU') || r.includes('No CT') || r.includes('Busy') || r.includes('Low') || r.includes('Critical') ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-700'}">${r}</span>`).join('')}
+        </div>
+        ${!isSame && !nearest.isTraumaReady ? `<div class="text-xs font-semibold text-rose-700 mt-3">⚠ Risk: Missing trauma/ICU capacity — likely requires a ~30 min secondary transfer!</div>` : ''}
+      </div>
+      <div class="card-bold p-5 border-4 border-emerald-500 bg-emerald-50">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Right Hospital (Recommended ★)</span>
+          ${!isSame && !nearest.isTraumaReady ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-semibold">Saves ~${savedMin} min</span>` : ''}
+        </div>
+        <div class="text-lg font-semibold text-slate-900">${best.shortName}</div>
+        <div class="text-sm font-bold text-emerald-900 mt-1">ETA: ${best.etaMin} min (${best.roadKm} km) ${extraMin > 0 ? `• +${extraMin} min drive` : ''}</div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          ${best.reasons.map((r) => `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-200 text-emerald-950">${r}</span>`).join('')}
+        </div>
+        <div class="text-xs font-semibold text-emerald-800 mt-3">${!isSame && !nearest.isTraumaReady ? '✓ Avoids secondary transfer • Trauma team pre-alerted during transit.' : '✓ Best combination of speed and live ER readiness.'}</div>
+      </div>
+    `;
+
+    // Ranked Hospitals List
+    document.getElementById('rankedHospitalsList').innerHTML = ranked.map((h, idx) => `
+      <div class="rounded-xl p-3.5 border-2 ${idx === 0 ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-slate-50'}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-semibold text-sm text-slate-900">#${idx + 1} ${h.shortName}</div>
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${idx === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">Score ${h.readyScore}</span>
+        </div>
+        <div class="text-xs font-semibold text-slate-600 mt-0.5">${h.area} • ${h.etaMin} min (${h.roadKm} km)</div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          ${h.reasons.map((r) => `<span class="px-2 py-0.5 rounded text-[11px] font-bold ${r.includes('0 ICU') || r.includes('No CT') || r.includes('Busy') || r.includes('Low') || r.includes('Critical') ? 'bg-rose-100 text-rose-700' : 'bg-white border border-slate-200 text-slate-700'}">${r}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    // Status Tracker Buttons
+    const tracker = document.getElementById('statusTrackerWrap');
+    if (state.dispatchStatus) {
+      tracker.classList.remove('hidden');
+      const steps = ['Dispatched', 'En Route', 'Picked Up', 'Handed Over'];
+      tracker.innerHTML = steps.map((st) => {
+        const active = state.dispatchStatus === st;
+        return `<button type="button" data-status="${st}" class="status-step-btn px-3 py-2 rounded-lg text-xs font-semibold border-2 transition ${active ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-400'}">${st}</button>`;
+      }).join('');
+      tracker.querySelectorAll('.status-step-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.dispatchStatus = b.dataset.status;
+          saveAndSync();
+          renderAll();
+          showToast('Status Updated', `Ambulance marked: ${b.dataset.status}`, 'blue');
+        });
+      });
+    } else {
+      tracker.classList.add('hidden');
+    }
+
+    updateDispatchMap();
+  }
+
+  function renderHospitalPanel() {
+    const incoming = document.getElementById('incomingPatientCard');
+    if (state.dispatchStatus && state.activeAlert && state.dispatchedHospitalId) {
+      const h = state.hospitals.find((x) => x.id === state.dispatchedHospitalId) || state.hospitals[0];
+      const { etaMin } = estRoadEtaMin(state.activeAlert.lat, state.activeAlert.lng, h.lat, h.lng);
+      const sc = severityClasses(state.activeAlert.severity);
+      incoming.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-2 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${sc.bg} text-white">${state.activeAlert.severity} INCOMING</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">${state.dispatchStatus}</span>
+              <span class="text-xs font-bold text-slate-500">Assigned: ${h.name}</span>
+            </div>
+            <h2 class="text-xl font-semibold text-slate-900 capitalize">${state.activeAlert.scenario} Victim • ETA ~${etaMin} min</h2>
+            <p class="text-sm text-slate-700">${state.activeAlert.injuryNote}</p>
+          </div>
+          <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 min-w-[260px]">
+            <div class="text-xs font-semibold uppercase text-emerald-800 mb-2">ER Pre-Arrival Checklist</div>
+            <div class="space-y-2">
+              ${CHECKLIST_ITEMS.map((item) => `
+                <label class="flex items-center gap-2 text-sm font-bold text-slate-800 cursor-pointer">
+                  <input type="checkbox" data-check="${item.id}" class="er-check w-4 h-4 accent-emerald-600 rounded" ${state.checklist[item.id] ? 'checked' : ''} />
+                  <span class="${state.checklist[item.id] ? 'line-through text-slate-400' : ''}">${item.label}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      incoming.querySelectorAll('.er-check').forEach((chk) => {
+        chk.addEventListener('change', (e) => {
+          state.checklist[e.target.dataset.check] = e.target.checked;
+          saveAndSync();
+          renderHospitalPanel();
+        });
+      });
+    } else {
+      incoming.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold uppercase text-slate-500">Incoming Trauma Alerts</div>
+            <div class="text-lg font-semibold text-slate-900">No active patient dispatched yet</div>
+            <div class="text-sm text-slate-600">Go to the Dispatcher Dashboard and click "Dispatch Best Ambulance" to see the live ER pre-alert card and checklist here.</div>
+          </div>
+          <button type="button" data-goto="dispatcher" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-xs hover:bg-blue-700 transition">Open Dispatcher</button>
+        </div>
+      `;
+      incoming.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.goto)));
+    }
+
+    const grid = document.getElementById('hospitalControlsGrid');
+    grid.innerHTML = state.hospitals.map((h) => {
+      const ready = h.traumaLevel === 1 && h.icuBeds > 0 && h.team === 'Ready' && h.ct === 'Online';
+      return `
+        <div class="card-bold p-5 border-t-4 ${ready ? 'border-t-emerald-500' : 'border-t-rose-500'} space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-semibold text-slate-900">${h.name}</div>
+              <div class="text-xs font-bold text-slate-500">${h.area} • Level ${h.traumaLevel} Trauma Center</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${ready ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${ready ? 'READY' : 'LIMITED'}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-[11px] font-semibold uppercase text-slate-500 mb-1">ICU Beds</div>
+              <div class="flex items-center justify-between">
+                <button type="button" data-hosp="${h.id}" data-act="icu-dec" class="hosp-act w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 font-semibold">−</button>
+                <span class="text-xl font-semibold ${h.icuBeds === 0 ? 'text-rose-600' : 'text-slate-900'}">${h.icuBeds}</span>
+                <button type="button" data-hosp="${h.id}" data-act="icu-inc" class="hosp-act w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 font-semibold">+</button>
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-[11px] font-semibold uppercase text-slate-500 mb-1">Blood Stock</div>
+              <select data-hosp="${h.id}" data-field="blood" class="hosp-sel w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-bold text-xs">
+                <option value="Available" ${h.blood === 'Available' ? 'selected' : ''}>Available</option>
+                <option value="Low" ${h.blood === 'Low' ? 'selected' : ''}>Low</option>
+                <option value="Critical" ${h.blood === 'Critical' ? 'selected' : ''}>Critical</option>
+              </select>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-[11px] font-semibold uppercase text-slate-500 mb-1">Trauma Team</div>
+              <button type="button" data-hosp="${h.id}" data-act="toggle-team" class="hosp-act w-full py-1.5 rounded-lg text-xs font-semibold ${h.team === 'Ready' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${h.team}</button>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-[11px] font-semibold uppercase text-slate-500 mb-1">CT Scanner</div>
+              <button type="button" data-hosp="${h.id}" data-act="toggle-ct" class="hosp-act w-full py-1.5 rounded-lg text-xs font-semibold ${h.ct === 'Online' ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'}">${h.ct}</button>
+            </div>
+          </div>
+
+          <button type="button" data-hosp="${h.id}" data-act="mark-full" class="hosp-act w-full py-2 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold transition">
+            Simulate ICU Full (Test Live Re-Route)
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    bindHospitalActions(grid);
+  }
+
+  function bindHospitalActions(container) {
+    container.querySelectorAll('.hosp-act').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const h = state.hospitals.find((x) => x.id === btn.dataset.hosp);
+        if (!h) return;
+        const act = btn.dataset.act;
+        if (act === 'icu-inc') h.icuBeds += 1;
+        if (act === 'icu-dec') h.icuBeds = Math.max(0, h.icuBeds - 1);
+        if (act === 'toggle-team') h.team = h.team === 'Ready' ? 'Busy' : 'Ready';
+        if (act === 'toggle-ct') h.ct = h.ct === 'Online' ? 'Maintenance' : 'Online';
+        if (act === 'mark-full') { h.icuBeds = 0; h.team = 'Busy'; showToast('Re-Route Triggered', `${h.shortName} marked full. Ranking updated live!`, 'amber'); }
+        saveAndSync();
+        renderAll();
+      });
+    });
+    container.querySelectorAll('.hosp-sel').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const h = state.hospitals.find((x) => x.id === sel.dataset.hosp);
+        if (h) {
+          h[sel.dataset.field] = e.target.value;
+          saveAndSync();
+          renderAll();
+        }
+      });
+    });
+  }
+
+  let severityChart = null, savingsChart = null;
+  function renderImpact() {
+    const dispatches = state.testLog.filter((l) => l.event === 'Dispatched' || l.event === 'Crash Alert Fired');
+    const avoided = dispatches.filter((l) => l.avoidedTransfer).length;
+    const totalSaved = dispatches.reduce((s, l) => s + (l.savedMin || 0), 0);
+    const criticalCases = dispatches.filter((l) => l.severity === 'CRITICAL');
+    const critPct = criticalCases.length ? Math.round((criticalCases.length / criticalCases.length) * 100) : 0;
+
+    document.getElementById('impactKpis').innerHTML = `
+      <div class="card-bold p-4 border-t-4 border-t-blue-600">
+        <div class="text-xs font-semibold uppercase text-slate-500">Crashes Simulated</div>
+        <div class="text-3xl font-semibold text-slate-900 mt-1">${dispatches.length}</div>
+      </div>
+      <div class="card-bold p-4 border-t-4 border-t-amber-500">
+        <div class="text-xs font-semibold uppercase text-slate-500">False Alarms Blocked</div>
+        <div class="text-3xl font-semibold text-slate-900 mt-1">${state.falseAlarmsFiltered}</div>
+      </div>
+      <div class="card-bold p-4 border-t-4 border-t-emerald-600">
+        <div class="text-xs font-semibold uppercase text-slate-500">Transfers Avoided</div>
+        <div class="text-3xl font-semibold text-emerald-700 mt-1">${avoided}</div>
+      </div>
+      <div class="card-bold p-4 border-t-4 border-t-rose-600">
+        <div class="text-xs font-semibold uppercase text-slate-500">Est. Minutes Saved</div>
+        <div class="text-3xl font-semibold text-rose-600 mt-1">${totalSaved} <span class="text-sm font-bold text-slate-500">min</span></div>
+      </div>
+    `;
+
+    document.getElementById('logCountLabel').textContent = `${state.testLog.length} events recorded`;
+    const body = document.getElementById('testLogBody');
+    if (state.testLog.length === 0) {
+      body.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 font-semibold">No events yet. Trigger a crash or pothole test in the Simulator!</td></tr>`;
+    } else {
+      body.innerHTML = state.testLog.map((l) => `
+        <tr>
+          <td class="py-2.5 pr-3 font-mono text-xs text-slate-600">${l.time}</td>
+          <td class="py-2.5 pr-3 font-bold text-slate-900">${l.event}</td>
+          <td class="py-2.5 pr-3 font-semibold text-slate-700">${l.scenario}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${l.severity === 'CRITICAL' ? 'bg-rose-100 text-rose-800' : l.severity === 'MEDIUM' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${l.severity}</span></td>
+          <td class="py-2.5 pr-3 font-semibold text-slate-800">${l.routedTo}</td>
+          <td class="py-2.5 font-semibold ${l.savedMin > 0 ? 'text-emerald-700' : 'text-slate-400'}">${l.savedMin > 0 ? `~${l.savedMin} min` : '—'}</td>
+        </tr>
+      `).join('');
+    }
+    if (state.view === 'impact') renderCharts();
+  }
+
+  function renderCharts() {
+    if (typeof Chart === 'undefined') return;
+    const sevCtx = document.getElementById('severityChart');
+    if (sevCtx) {
+      if (severityChart) severityChart.destroy();
+      severityChart = new Chart(sevCtx, {
+        type: 'bar',
+        data: {
+          labels: ['2005 Baseline', '2024 Current'],
+          datasets: [{
+            label: 'Deaths per 100 Accidents',
+            data: [21.6, 36.3],
+            backgroundColor: ['#F59E0B', '#E11D48'],
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 45 } }
+        }
+      });
+    }
+
+    const savCtx = document.getElementById('savingsChart');
+    if (savCtx) {
+      if (savingsChart) savingsChart.destroy();
+      const ranked = rankHospitals(state.crashLat, state.crashLng, 'CRITICAL');
+      const best = ranked[0];
+      const nearest = [...ranked].sort((a, b) => a.etaMin - b.etaMin)[0];
+      const wrongTotal = nearest.isTraumaReady ? nearest.etaMin : nearest.etaMin + 30;
+      savingsChart = new Chart(savCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Nearest-Only (+ Transfer Risk)', 'RightCare ER Direct'],
+          datasets: [{
+            label: 'Total Minutes to Trauma Care',
+            data: [wrongTotal, best.etaMin],
+            backgroundColor: ['#64748B', '#059669'],
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: Math.max(40, wrongTotal + 10) } }
+        }
+      });
+    }
+  }
+
+  function renderSplitMode() {
+    const sev = computeSeverity(state.scenario, state.speed, state.impact);
+    const sc = severityClasses(sev.level);
+    document.getElementById('splitSpeedVal').textContent = `${state.speed} km/h`;
+    document.getElementById('splitImpactVal').textContent = `${state.impact} G`;
+    document.getElementById('splitSpeedSlider').value = state.speed;
+    document.getElementById('splitImpactSlider').value = state.impact;
+    document.getElementById('splitSimBadge').textContent = sev.level;
+    document.getElementById('splitSimBadge').className = `px-2 py-0.5 rounded-full text-[11px] font-semibold ${sc.bg} text-white`;
+    document.querySelectorAll('.split-scenario-btn').forEach((b) => {
+      const active = b.dataset.splitScenario === state.scenario;
+      b.className = `split-scenario-btn py-2 rounded-lg border-2 text-xs font-semibold ${active ? 'border-rose-600 bg-rose-50 text-rose-900' : 'border-slate-200 bg-white text-slate-700'}`;
+    });
+    document.getElementById('splitSimLog').textContent = state.activeAlert
+      ? `Active Alert ${state.activeAlert.id}: ${state.activeAlert.severity} (${state.activeAlert.score}/100)`
+      : `Ready: ${sev.breakdown}`;
+
+    const ranked = rankHospitals(state.crashLat, state.crashLng, state.activeAlert ? state.activeAlert.severity : sev.level);
+    const best = ranked[0];
+    const nearest = [...ranked].sort((a, b) => a.etaMin - b.etaMin)[0];
+    document.getElementById('splitDispatchStatus').textContent = state.dispatchStatus || (state.activeAlert ? 'Alert Ready' : 'Standby');
+    document.getElementById('splitDispatchStatus').className = `px-2 py-0.5 rounded-full text-[11px] font-semibold ${state.dispatchStatus ? 'bg-emerald-600 text-white' : state.activeAlert ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700'}`;
+
+    document.getElementById('splitComparison').innerHTML = `
+      <div class="rounded-xl p-2.5 border ${nearest.id !== best.id ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50'}">
+        <div class="font-bold text-slate-500">Nearest: <span class="text-slate-900 font-semibold">${nearest.shortName}</span> (${nearest.etaMin}m)</div>
+      </div>
+      <div class="rounded-xl p-2.5 border-2 border-emerald-500 bg-emerald-50">
+        <div class="font-semibold text-emerald-900">★ Right Hospital: ${best.shortName} (${best.etaMin}m)</div>
+      </div>
+    `;
+
+    document.getElementById('splitRankedList').innerHTML = ranked.slice(0, 3).map((h, i) => `
+      <div class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+        <span class="font-bold text-slate-800">#${i + 1} ${h.shortName}</span>
+        <span class="font-semibold ${h.icuBeds > 0 && h.team === 'Ready' ? 'text-emerald-700' : 'text-rose-600'}">ICU: ${h.icuBeds} • ${h.etaMin}m</span>
+      </div>
+    `).join('');
+
+    const inc = document.getElementById('splitIncomingAlert');
+    if (state.dispatchStatus && state.activeAlert) {
+      inc.className = 'rounded-xl p-3 bg-emerald-50 border-2 border-emerald-400 text-xs';
+      inc.innerHTML = `<div class="font-semibold text-emerald-900">✓ Pre-Alert Received (${state.dispatchStatus})</div><div class="text-slate-700 mt-1">${state.activeAlert.severity} ${state.activeAlert.scenario} • Prep CT & Blood for <strong>${best.shortName}</strong></div>`;
+    } else {
+      inc.className = 'rounded-xl p-3 bg-slate-50 border border-slate-200 text-xs text-slate-600';
+      inc.textContent = 'Click "Dispatch & Send Pre-Alert" in Column 2 to alert the ER.';
+    }
+
+    const toggles = document.getElementById('splitHospitalToggles');
+    toggles.innerHTML = state.hospitals.slice(0, 3).map((h) => `
+      <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+        <div>
+          <div class="font-semibold text-slate-900">${h.shortName}</div>
+          <div class="text-[11px] text-slate-500">ICU: <strong>${h.icuBeds}</strong> • ${h.team}</div>
+        </div>
+        <button type="button" data-hosp="${h.id}" data-act="${h.icuBeds > 0 ? 'mark-full' : 'icu-inc'}" class="hosp-act px-2.5 py-1.5 rounded-lg font-semibold text-[11px] ${h.icuBeds > 0 ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+          ${h.icuBeds > 0 ? 'Mark Full' : 'Open Bed'}
+        </button>
+      </div>
+    `).join('');
+    bindHospitalActions(toggles);
+  }
+
+  let locationOverridden = false;
+  let gpsStatusLabel = 'Demo fallback';
+
+  function renderHomeVictim() {
+    const locText = document.getElementById('homeLocText');
+    if (!locText) return;
+    const cLat = state.crashLat;
+    const cLng = state.crashLng;
+    locText.textContent = `${cLat.toFixed(4)}, ${cLng.toFixed(4)}`;
+    document.getElementById('homeDefaultVehicle').textContent = state.scenario;
+    document.getElementById('homeDefaultSpeed').textContent = `${state.speed} km/h`;
+    document.getElementById('homeGpsLabel').textContent = locationOverridden ? 'Manual pin' : gpsStatusLabel;
+    document.getElementById('homeGpsDot').className = `w-1.5 h-1.5 rounded-full ${
+      locationOverridden ? 'bg-indigo-500' : (gpsStatusLabel === 'Live GPS' ? 'bg-emerald-500' : 'bg-amber-400')
+    }`;
+  }
+
+  function tryAutoGeolocation() {
+    if (locationOverridden || !navigator.geolocation) return;
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (locationOverridden) return;
+          state.crashLat = Number(pos.coords.latitude.toFixed(4));
+          state.crashLng = Number(pos.coords.longitude.toFixed(4));
+          gpsStatusLabel = 'Live GPS';
+          saveAndSync();
+          renderAll();
+        },
+        () => {
+          gpsStatusLabel = 'Demo fallback';
+          renderHomeVictim();
+        },
+        { enableHighAccuracy: true, timeout: 4500 }
+      );
+    } catch (e) {
+      gpsStatusLabel = 'Demo fallback';
+    }
+  }
+
+  function renderAll() {
+    renderHomeVictim();
+    renderSimulator();
+    renderDispatcher();
+    renderHospitalPanel();
+    renderImpact();
+    renderSplitMode();
+    refreshIcons();
+  }
+
+  // ---------------- EVENT WIRING ----------------
+  document.getElementById('brandHomeBtn').addEventListener('click', () => switchView('home'));
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+  document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.goto)));
+
+  document.querySelectorAll('.scenario-btn').forEach((b) => {
+    b.addEventListener('click', () => { state.scenario = b.dataset.scenario; saveAndSync(); renderAll(); });
+  });
+  document.getElementById('speedSlider').addEventListener('input', (e) => { state.speed = Number(e.target.value); renderSimulator(); renderSplitMode(); });
+  document.getElementById('impactSlider').addEventListener('input', (e) => { state.impact = Number(e.target.value); renderSimulator(); renderSplitMode(); });
+  document.getElementById('triggerCrashBtn').addEventListener('click', openCountdownModal);
+  document.getElementById('cancelCrashBtn').addEventListener('click', () => {
+    closeCountdownModal();
+    showToast('Alert Canceled', 'Glad you are safe. No ambulance dispatched.', 'emerald');
+  });
+  document.getElementById('skipCountdownBtn').addEventListener('click', () => fireCrashAlert(true));
+  document.getElementById('potholeTestBtn').addEventListener('click', triggerFalseAlarmTest);
+  document.getElementById('dispatchBtn').addEventListener('click', dispatchBestAmbulance);
+
+  // Split Mode Events
+  document.querySelectorAll('.split-scenario-btn').forEach((b) => {
+    b.addEventListener('click', () => { state.scenario = b.dataset.splitScenario; saveAndSync(); renderAll(); });
+  });
+  document.getElementById('splitSpeedSlider').addEventListener('input', (e) => { state.speed = Number(e.target.value); renderAll(); });
+  document.getElementById('splitImpactSlider').addEventListener('input', (e) => { state.impact = Number(e.target.value); renderAll(); });
+  document.getElementById('splitTriggerBtn').addEventListener('click', () => fireCrashAlert(false));
+  document.getElementById('splitPotholeBtn').addEventListener('click', triggerFalseAlarmTest);
+  document.getElementById('splitDispatchBtn').addEventListener('click', dispatchBestAmbulance);
+
+  // Reset Hospital Capacities
+  document.getElementById('resetHospitalsBtn').addEventListener('click', () => {
+    state.hospitals = JSON.parse(JSON.stringify(INITIAL_HOSPITALS));
+    saveAndSync();
+    renderAll();
+    showToast('Capacities Reset', 'All 4 hospitals restored to default demo state.', 'blue');
+  });
+
+  // Export CSV
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const rows = [['Time', 'Event', 'Scenario', 'Severity', 'RoutedTo', 'EstMinutesSaved']];
+    state.testLog.forEach((l) => rows.push([l.time, l.event, l.scenario, l.severity, l.routedTo, l.savedMin]));
+    const csv = rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rightcare_er_test_log.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('CSV Exported', 'Downloaded rightcare_er_test_log.csv', 'emerald');
+  });
+
+  // Optional Phone Motion Sensor Toggle
+  let sensorActive = false;
+  let motionHandler = null;
+  document.getElementById('toggleSensorBtn').addEventListener('click', async () => {
+    const statusEl = document.getElementById('sensorStatusText');
+    const btn = document.getElementById('toggleSensorBtn');
+    if (sensorActive) {
+      window.removeEventListener('devicemotion', motionHandler);
+      sensorActive = false;
+      btn.textContent = 'Enable';
+      btn.className = 'px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition';
+      statusEl.textContent = 'Motion sensor stopped.';
+      return;
+    }
+    if (typeof DeviceMotionEvent === 'undefined') {
+      statusEl.textContent = 'No accelerometer detected on this device (use sliders above).';
+      return;
+    }
+    try {
+      if (typeof DeviceMotionEvent.requestPermission === 'function') {
+        const res = await DeviceMotionEvent.requestPermission();
+        if (res !== 'granted') { statusEl.textContent = 'Permission denied by browser.'; return; }
+      }
+      motionHandler = (ev) => {
+        const acc = ev.accelerationIncludingGravity;
+        if (!acc) return;
+        const g = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2) / 9.81;
+        if (g > 3.2) {
+          state.impact = Math.min(35, Math.round(g * 3));
+          renderSimulator();
+          openCountdownModal();
+        }
+      };
+      window.addEventListener('devicemotion', motionHandler);
+      sensorActive = true;
+      btn.textContent = 'Stop';
+      btn.className = 'px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold transition';
+      statusEl.textContent = 'Listening! A hard shake (>3.2G) triggers the countdown.';
+    } catch (e) {
+      statusEl.textContent = 'Motion sensor unavailable in this browser preview — use sliders.';
+    }
+  });
+
+  // Home Instant SOS Controls (uses default info automatically, no questions asked)
+  const changeLocBtn = document.getElementById('changeLocBtn');
+  if (changeLocBtn) changeLocBtn.addEventListener('click', () => switchView('simulator'));
+
+  const homeInstantSosBtn = document.getElementById('homeInstantSosBtn');
+  if (homeInstantSosBtn) {
+    homeInstantSosBtn.addEventListener('click', () => {
+      openCountdownModal();
+    });
+  }
+
+  // ---------------- ZERO-NETWORK LIVE GPS & GATEWAY SIMULATOR ----------------
+  const gpsSim = {
+    running: true,
+    mode: 'offline', // 'offline' | 'sms' | 'online'
+    queue: [],
+    delivered: 0,
+    step: 0,
+    // Gentle simulated highway corridor track around Chennai Royapuram -> Park Town
+    waypoints: [
+      { lat: 13.0990, lng: 80.2810, speed: 54, heading: 'S' },
+      { lat: 13.0972, lng: 80.2806, speed: 58, heading: 'S' },
+      { lat: 13.0954, lng: 80.2798, speed: 62, heading: 'SW' },
+      { lat: 13.0936, lng: 80.2790, speed: 60, heading: 'SW' },
+      { lat: 13.0919, lng: 80.2784, speed: 52, heading: 'S' },
+      { lat: 13.0898, lng: 80.2780, speed: 48, heading: 'S' },
+      { lat: 13.0879, lng: 80.2776, speed: 45, heading: 'S' },
+      { lat: 13.0861, lng: 80.2773, speed: 40, heading: 'S' }
+    ]
+  };
+  let gpsTimer = null;
+
+  function appendGatewayLog(text, colorClass = 'text-slate-200') {
+    const box = document.getElementById('gatewayLogBox');
+    if (!box) return;
+    const line = document.createElement('div');
+    const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    line.className = colorClass;
+    line.textContent = `[${ts}] ${text}`;
+    box.prepend(line);
+    while (box.children.length > 14) box.lastElementChild.remove();
+  }
+
+  function renderGatewayUI() {
+    const coordsEl = document.getElementById('liveTrackCoords');
+    if (!coordsEl) return;
+    coordsEl.textContent = `${state.crashLat.toFixed(4)}, ${state.crashLng.toFixed(4)}`;
+    const wp = gpsSim.waypoints[gpsSim.step % gpsSim.waypoints.length];
+    document.getElementById('liveTrackSpeed').textContent = `${wp.speed} km/h • ${wp.heading}`;
+    document.getElementById('liveQueueCount').textContent = `${gpsSim.queue.length} queued`;
+    document.getElementById('liveDeliveredCount').textContent = `${gpsSim.delivered} delivered`;
+
+    const statusEl = document.getElementById('liveGatewayStatus');
+    const hopQueue = document.getElementById('hopQueue');
+    const hopGateway = document.getElementById('hopGateway');
+    const hopServer = document.getElementById('hopServer');
+
+    if (gpsSim.mode === 'offline') {
+      statusEl.textContent = gpsSim.queue.length > 0 ? 'Buffered — awaiting gateway hop' : 'Zero signal • local GPS only';
+      hopQueue.className = 'rounded-2xl p-3 border-2 border-amber-400 bg-amber-50/90 flex items-center gap-2.5';
+      hopGateway.className = 'rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5';
+      hopServer.className = 'rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5';
+    } else if (gpsSim.mode === 'sms') {
+      statusEl.textContent = 'Compressed SMS/2G fallback active';
+      hopQueue.className = 'rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5';
+      hopGateway.className = 'rounded-2xl p-3 border-2 border-sky-400 bg-sky-50/90 flex items-center gap-2.5';
+      hopServer.className = 'rounded-2xl p-3 border border-emerald-200 bg-emerald-50/60 flex items-center gap-2.5';
+    } else {
+      statusEl.textContent = 'Direct 4G uplink active';
+      hopQueue.className = 'rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5';
+      hopGateway.className = 'rounded-2xl p-3 border border-slate-200 bg-white/70 flex items-center gap-2.5';
+      hopServer.className = 'rounded-2xl p-3 border-2 border-emerald-400 bg-emerald-50/90 flex items-center gap-2.5';
+    }
+
+    document.querySelectorAll('.net-mode-btn').forEach((b) => {
+      const m = b.dataset.net;
+      const active = m === gpsSim.mode;
+      const activeStyle = m === 'offline'
+        ? 'bg-rose-500 text-white shadow-sm'
+        : m === 'sms'
+        ? 'bg-amber-500 text-white shadow-sm'
+        : 'bg-emerald-600 text-white shadow-sm';
+      b.className = `net-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium transition ${active ? activeStyle : 'text-slate-600 hover:bg-white/70'}`;
+    });
+  }
+
+  function flushGatewayQueue(sourceLabel = 'Roadside LoRa Gateway') {
+    if (gpsSim.queue.length === 0) {
+      appendGatewayLog(`${sourceLabel} pinged — queue is already empty.`, 'text-sky-300');
+      showToast('Gateway Ready', 'No pending offline packets to flush.', 'blue');
+      return;
+    }
+    const count = gpsSim.queue.length;
+    const latest = gpsSim.queue[gpsSim.queue.length - 1];
+    gpsSim.delivered += count;
+    gpsSim.queue = [];
+    appendGatewayLog(`RELAY OK via ${sourceLabel}: burst-delivered ${count} packet(s). Latest fix ${latest.lat.toFixed(4)}, ${latest.lng.toFixed(4)} → Dispatcher ER.`, 'text-emerald-400');
+    showToast('Gateway Delivered!', `${count} offline SOS packet(s) reached Dispatcher via ${sourceLabel}.`, 'emerald');
+    renderGatewayUI();
+  }
+
+  function sendSosBeaconPacket() {
+    const packet = {
+      id: 'PKT-' + String(Date.now()).slice(-4),
+      lat: state.crashLat,
+      lng: state.crashLng,
+      speed: state.speed,
+      vehicle: state.scenario
+    };
+    if (gpsSim.mode === 'offline') {
+      gpsSim.queue.push(packet);
+      appendGatewayLog(`OFFLINE QUEUE: Saved ${packet.id} (${packet.lat.toFixed(4)}, ${packet.lng.toFixed(4)}, ${packet.speed} km/h) locally — waiting for gateway.`, 'text-amber-300');
+      showToast('Saved Offline', `${packet.id} queued safely for next passing gateway.`, 'amber');
+    } else if (gpsSim.mode === 'sms') {
+      gpsSim.delivered += 1;
+      appendGatewayLog(`2G/SMS COMPACT: Sent ${packet.id} as 48-byte SMS ("SOS ${packet.lat.toFixed(4)},${packet.lng.toFixed(4)}") → Dispatcher.`, 'text-sky-300');
+      showToast('SMS Packet Sent', `${packet.id} delivered via compact 2G fallback.`, 'blue');
+    } else {
+      gpsSim.delivered += 1;
+      appendGatewayLog(`4G DIRECT: Uploaded ${packet.id} live to Dispatcher & ER in <1s.`, 'text-emerald-400');
+      showToast('Live Packet Sent', `${packet.id} delivered over 4G.`, 'emerald');
+    }
+    renderGatewayUI();
+  }
+
+  function startGpsLoop() {
+    clearInterval(gpsTimer);
+    gpsTimer = setInterval(() => {
+      if (!gpsSim.running || locationOverridden) return;
+      gpsSim.step = (gpsSim.step + 1) % gpsSim.waypoints.length;
+      const wp = gpsSim.waypoints[gpsSim.step];
+      state.crashLat = wp.lat;
+      state.crashLng = wp.lng;
+      state.speed = wp.speed;
+      renderHomeVictim();
+      renderGatewayUI();
+      updateHomeMap();
+      if (state.view === 'simulator' && simMap) updateSimMapMarkers();
+    }, 2200);
+  }
+
+  document.querySelectorAll('.net-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      gpsSim.mode = btn.dataset.net;
+      appendGatewayLog(`Network mode switched to ${gpsSim.mode.toUpperCase()}.`, 'text-indigo-300');
+      if (gpsSim.mode !== 'offline' && gpsSim.queue.length > 0) {
+        flushGatewayQueue(gpsSim.mode === 'sms' ? '2G/SMS Tower' : '4G Uplink');
+      }
+      renderGatewayUI();
+    });
+  });
+
+  document.getElementById('toggleGpsTrackBtn').addEventListener('click', () => {
+    gpsSim.running = !gpsSim.running;
+    const btn = document.getElementById('toggleGpsTrackBtn');
+    btn.innerHTML = gpsSim.running
+      ? '<i data-lucide="pause" class="w-3.5 h-3.5"></i><span>Pause Live GPS</span>'
+      : '<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Resume Live GPS</span>';
+    appendGatewayLog(gpsSim.running ? 'Live GPS demo simulator resumed.' : 'Live GPS demo simulator paused.', 'text-slate-300');
+    refreshIcons();
+  });
+
+  document.getElementById('sendOfflinePacketBtn').addEventListener('click', sendSosBeaconPacket);
+  document.getElementById('flushGatewayBtn').addEventListener('click', () => flushGatewayQueue('Passing Car / LoRa Node'));
+  document.getElementById('homeRecenterBtn').addEventListener('click', () => {
+    if (homeMap) {
+      homeMap.setView([state.crashLat, state.crashLng], 13, { animate: true });
+      showToast('Map Centered', `Focused on ${state.crashLat.toFixed(4)}, ${state.crashLng.toFixed(4)}`, 'blue');
+    }
+  });
+  document.getElementById('homeUseRealGpsBtn').addEventListener('click', () => {
+    locationOverridden = false;
+    gpsSim.running = false;
+    const tBtn = document.getElementById('toggleGpsTrackBtn');
+    if (tBtn) tBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Resume Live GPS</span>';
+    if (!navigator.geolocation) {
+      showToast('GPS Unavailable', 'This browser preview blocks live GPS — click anywhere on the map instead.', 'amber');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.crashLat = Number(pos.coords.latitude.toFixed(4));
+        state.crashLng = Number(pos.coords.longitude.toFixed(4));
+        gpsStatusLabel = 'Live GPS';
+        homeTrailCoords = [[state.crashLat, state.crashLng]];
+        if (homeMap) homeMap.setView([state.crashLat, state.crashLng], 14, { animate: true });
+        appendGatewayLog(`Locked real GPS fix: ${state.crashLat.toFixed(4)}, ${state.crashLng.toFixed(4)}.`, 'text-emerald-400');
+        saveAndSync();
+        renderAll();
+        updateHomeMap();
+        showToast('Real GPS Locked!', `Moved map to your current location.`, 'emerald');
+      },
+      () => {
+        appendGatewayLog('Browser blocked GPS permission — staying on demo route. Click the map to move pin.', 'text-amber-300');
+        showToast('GPS Permission Blocked', 'Click anywhere on the map to place your pin manually.', 'amber');
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  });
+
+  // ---------------- BOOTSTRAP ----------------
+  initHomeMap();
+  initMaps();
+  renderAll();
+  updateHomeMap();
+  renderGatewayUI();
+  startGpsLoop();
+  tryAutoGeolocation();
+})();
+</script>
+</body>
+</html>
